@@ -1,0 +1,53 @@
+# NOTES (dated lab notebook)
+
+## 2026-12-12 - Setup finished; ready for the first real runs
+
+### State
+- Environment: `.venv` (Python 3.11.9), torch 2.11.0+cu128, CUDA available on the RTX 4060 Laptop GPU.
+- Data: `data/raw/Data/<class>/` (86,437 JPEGs, read-only), `data/demographics/oasis_cross-sectional.csv`,
+  `data/index.csv`, `data/cache/{images_128.npy, images_224.npy, meta.csv}`.
+- `pytest`: 21 passed on synthetic AND real metadata. Smoke runs for random_image and subject_level passed;
+  `python -m src.evaluate results/smoke_*` reproduces the training-time metrics from predictions.csv.
+- One full-data epoch (128 px, 55k training images) takes about 23 s.
+- Setup was paused about two hours at the user's request (download stopped at 560 MB, resumed fine).
+
+### Next (suggested order for tonight)
+1. `python scripts/baselines.py --task binary --seeds 0` (raw-pixel k-NN + logistic regression on all 4 splits, minutes).
+2. `python scripts/sweep.py --glob "configs/resnet18_*_binary_s0.yaml"` (4 configs, about 17 min each, ~70 min).
+3. Then seeds 1 and 2 of the same configs (copy the yaml, change `seed` and `run_name`).
+
+### Decisions (one line each, with the reason)
+- Main task binary CDR 0 vs >= 0.5: Moderate has only 2 subjects, so 4-class per-class numbers would be meaningless.
+- Secondary task 3class (0 / 0.5 / >= 1): keeps the very-mild distinction, which is the clinically hard case.
+- Age >= 60 split: Non Demented median age is 43.5 vs 77-78 for demented; at >= 60 the classes are 85 vs 81 subjects.
+- random_image split uses StratifiedKFold: identical to StratifiedGroupKFold with one image per group, much faster.
+- scan_level split groups by subject+session+mpr: separates repeat acquisitions while letting a subject span folds.
+- Epoch selection on an inner validation split with the same grouping as the outer split: no test peeking, and a
+  leaky outer split also gets a leaky inner split, so the comparison changes only one thing.
+- Pad to square then resize: keeps the anatomy's aspect ratio (rejected: stretching to square). Cost: half of each
+  128 px image is padding. Judgment call; a non-square 64 x 128 / 112 x 224 input is a possible later improvement.
+- Augmentation: left-right mirror (image HEIGHT axis, see AI_LOG) and shifts up to 6%; no rotation or intensity
+  changes, to keep the leakage comparison about the split, not about augmentation.
+- Class-weighted cross-entropy ("balanced"): the binary task is about 78% / 22% at image level.
+- ResNet-18 with the pretrained RGB stem summed to one channel: standard way to reuse ImageNet weights on grayscale.
+- Demographics: Age/CDR/MMSE from the MR1 row of the cross-sectional table for every subject.
+
+### Methods in plain words (for the interview)
+- **Subject-level bootstrap CI:** resample subjects (not slices) with replacement 1,000 times and recompute the metric;
+  the 2.5th-97.5th percentiles give the CI. Slices of one person are correlated, so resampling slices would pretend we
+  have 86k independent samples and give far too narrow intervals.
+- **Raw-pixel k-NN probe:** classify each test image by the labels of its 5 most similar training images in plain
+  pixel space. It cannot learn anatomy, so if it scores near-perfectly on a split, that split leaks near-copies.
+- **Nearest-neighbour same-subject rate:** for each test image, check whether its single closest training image
+  belongs to the same person. A high rate means the test set is answered by lookup of the same brain.
+- **Inner validation split:** the training folds are split again (same grouping rule) to pick the epoch, so the
+  reported test fold never influences any choice.
+- **Mean-probability aggregation:** a subject's prediction is the average of its slice probabilities; majority vote
+  and top-20% mean are reported beside it to show the conclusion does not hinge on the rule.
+
+### Open questions / things not to trust yet
+- The 2:1 image frame and slice range 100-160 come from the dataset author's preprocessing; how they map to the
+  original OASIS volumes is not verified.
+- The demographics come from a Kaggle mirror of the OASIS table, not the official download; spot-check a few rows
+  against oasis-brains.org before citing.
+- The 19 subjects with two sessions are all Non Demented; they add near-duplicate pairs only to one class.

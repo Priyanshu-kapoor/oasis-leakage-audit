@@ -1,0 +1,16 @@
+# Python 3.11. Install torch/torchvision from the CUDA 12.8 index first:
+#   pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cu128
+torch==2.11.0
+torchvision==0.26.0
+numpy==2.4.6
+pandas==3.1.2
+scikit-learn==1.9.1
+scipy==1.17.1
+matplotlib==3.11.2
+pillow==13.0.0
+tqdm==4.70.1
+PyYAML==6.0.4
+grad-cam==1.5.7
+pytest==9.2.0
+kaggle==2.2.5
+six==1.17.0  # kaggle 2.2.5 imports six but does not declare it

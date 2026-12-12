@@ -1,0 +1,26 @@
+# data and caches (never commit)
+/data/
+*.npy
+*.npz
+*.zip
+# secrets
+.kaggle/
+access_token
+kaggle.json
+*.token
+.env
+# environment
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+# model weights (large); metrics, predictions and plots ARE committed
+*.pt
+*.pth
+results/**/checkpoints/
+results/smoke*/
+# per-image fold files are large and regenerated deterministically by src.splits; subject->fold CSVs are committed
+results/splits/*_seed[0-9].csv
+results/splits/*_seed[0-9][0-9].csv
+results/**/folds.csv

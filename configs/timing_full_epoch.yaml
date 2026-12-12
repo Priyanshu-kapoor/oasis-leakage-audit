@@ -1,0 +1,9 @@
+# Timing probe only: one epoch of one fold on the full data (128 px), to estimate overnight run lengths.
+run_name: timing_full_epoch
+split: subject_level
+task: binary
+image_size: 128
+n_folds: 5
+folds_to_run: [0]
+epochs: 1
+n_boot: 0
