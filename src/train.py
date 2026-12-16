@@ -48,7 +48,7 @@ def load_config(path: Path) -> dict:
         "folds_to_run": None, "epochs": 10, "batch_size": 128, "lr": 3e-4, "weight_decay": 1e-4,
         "arch": "resnet18", "pretrained": True, "class_weight": "balanced", "augment": True,
         "select_epoch": True, "n_boot": 1000, "cache_dir": "data/cache", "results_dir": "results",
-        "subset_subjects": None, "subset_slices_per_subject": None, "amp": True,
+        "subset_subjects": None, "subset_slices_per_subject": None, "amp": True, "save_checkpoints": False,
     }
     user = yaml.safe_load(Path(path).read_text()) or {}
     unknown = set(user) - set(cfg) - {"run_name"}
@@ -268,6 +268,9 @@ def run(cfg: dict) -> dict:
         d["pred"] = p.argmax(1)
         preds.append(d)
         fold_secs[f] = time.time() - t0
+        if cfg["save_checkpoints"]:  # weights of the selected epoch, for attribution maps (git-ignored)
+            (out / "checkpoints").mkdir(exist_ok=True)
+            torch.save(model.state_dict(), out / "checkpoints" / f"fold{f}.pt")
         del model
         torch.cuda.empty_cache()
     pred_df = pd.concat(preds, ignore_index=True)

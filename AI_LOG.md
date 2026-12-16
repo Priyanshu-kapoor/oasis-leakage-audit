@@ -20,3 +20,9 @@ The AI assistant used for code and setup was Claude (Anthropic), via the Claude 
 - **What was wrong:** an unanchored `data/` matches a `data` directory at any depth, so it also ignored `src/data/` (the filename parser). The pushed repo would not have run.
 - **How it was caught:** reviewing `git status` before the first commit; `src/data/parse.py` was missing from the staged files.
 - **Fix:** anchored the pattern to the repo root (`/data/`) and re-staged; checked `src/data/` is now tracked.
+
+## 2026-12-16 - Attribution region shares did not add up (all-zero Grad-CAM maps)
+- **Produced:** `scripts/attribution.py` computing, per slice, the share of attribution in background / head rim / inner head as `region_sum / (total + 1e-12)`, then averaging per slice bin.
+- **What was wrong:** Grad-CAM returns an all-zero map when a slice has no positive evidence for the target class. Those slices got shares of 0 / 0 / 0, which dragged the bin means down: in the smoke test the three Grad-CAM shares summed to 0.59-0.90 instead of 1.
+- **How it was caught:** checking that the shares in the smoke-test table sum to 1 per row.
+- **Fix:** all-zero maps get undefined (NaN) shares and are excluded from the means; the script prints how many slices were excluded. Rows now sum to 1.

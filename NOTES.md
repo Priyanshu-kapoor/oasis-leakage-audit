@@ -1,5 +1,26 @@
 # NOTES (dated lab notebook)
 
+## 2026-12-16 (evening) - Task 1 x 3 seeds and Task 2 done
+- Seeds 1 and 2 finished (the laptop went offline after they ended; nothing was lost). Seed summary:
+  `results/inflation_resnet18_binary_seeds.md` (`scripts/seed_summary.py`). Inflation +0.22 (sd 0.01).
+- Task 2: `scripts/slice_position.py`, `scripts/bin_contrast.py`, `scripts/attribution.py`; results in WORK_LOG.
+  The 120-129 vs 100-109 contrast was chosen after looking at the seed-0 curve: report it as exploratory.
+- New config option `save_checkpoints` (weights in `results/<run>/checkpoints/`, git-ignored, about 45 MB per fold).
+- Next (Task 3, only if it fits before 18 Dec): (a) border-only / intensity-histogram-only / head-mask-geometry-only
+  classifiers on subject splits; (b) CNN on brain-only (rim and background zeroed) vs rim-only inputs, to test the
+  posterior-rim pattern seen in the IG maps. (b) needs a skull-strip; the threshold+erosion mask is crude.
+- From 18 Dec: write-up first. Draft outline from WORK_LOG.
+
+### Methods in plain words (Task 2)
+- **Per-bin evaluation:** the same trained model scores each subject using only the slices from one 10-slice band;
+  comparing bands shows where in the brain the usable signal sits, without training new models.
+- **Paired bin contrast:** for the same resampled subjects, AUROC from band A minus AUROC from band B; pairing removes
+  the subject-sampling noise that both bands share.
+- **Grad-CAM:** weights the last convolutional feature maps by how much each raises the class score; cheap but only
+  as sharp as the 4 x 4 feature grid.
+- **Integrated gradients:** adds up the gradient along a straight path from a black image to the real one, giving a
+  per-pixel share of the score; sharp but depends on the baseline and on pixel brightness.
+
 ## 2026-12-16 - Task 1 seed 0 complete
 - All 4 ResNet-18 runs finished; `results/inflation_resnet18_binary_s0.md` written; age checks in
   `results/age_confound_checks.json` (`scripts/age_checks.py`).

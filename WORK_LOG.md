@@ -181,3 +181,128 @@ full-cohort model.)
 
 **Caveats.** One seed per configuration; 8-epoch budget with early epochs picked in several folds (fast overfitting
 on held-out subjects); hyperparameters not tuned; age taken from the MR1 row of a Kaggle mirror of the OASIS table.
+
+## 2026-12-16 - Task 2, first look: performance vs slice position (seed 0)
+
+**Question.** Which axial levels carry the signal? One model trained on all slices, evaluated per 10-slice bin;
+each subject is scored only from its slices in that bin (mean probability). Subject splits only.
+Script `scripts/slice_position.py`; outputs `results/slice_position/{subject_level_s0, age60_s0}.{md,csv,png}`.
+CIs: 300 subject-bootstrap resamples (first look; final version uses 500 and three seeds).
+
+**Anatomical levels (by eye, one subject, OAS1_0028 mpr-1, not verified against an atlas).** Slice index increases
+from inferior to superior: 100 = orbits, temporal lobes and posterior fossa; 110-120 = midbrain and medial temporal
+lobe; 130 = basal ganglia and third ventricle; 140-150 = bodies of the lateral ventricles; 160 = top of the
+lateral ventricles. Mean images over subjects are sharp, so the slices appear spatially normalised across subjects
+(consistent with the OASIS atlas-registered images, not verified).
+
+| slice bin | subject AUROC, all subjects [95% CI] | subject AUROC, age >= 60 model and subjects [95% CI] |
+|---|---|---|
+| 100-109 | 0.809 [0.762, 0.856] | 0.546 [0.464, 0.628] |
+| 110-119 | 0.851 [0.816, 0.889] | 0.558 [0.479, 0.646] |
+| 120-129 | 0.865 [0.823, 0.906] | 0.616 [0.532, 0.692] |
+| 130-139 | 0.851 [0.813, 0.895] | 0.619 [0.525, 0.708] |
+| 140-149 | 0.845 [0.803, 0.891] | 0.598 [0.509, 0.689] |
+| 150-160 | 0.840 [0.796, 0.887] | 0.606 [0.531, 0.692] |
+| all slices | 0.875 [0.845, 0.909] | 0.617 [0.531, 0.703] |
+
+**Reading (provisional, one seed).** The curve is nearly flat: every bin from 110 upward is within the CIs of every
+other. The lowest bin (100-109, skull base and orbits) is weakest in both cohorts. In the age-matched cohort the
+upper bins (120-160, basal ganglia and ventricles) look better than the lower ones (100-119), which would fit
+ventricular enlargement as the usable signal, but the CIs overlap heavily, so this is a hypothesis for the
+three-seed analysis, not a finding. No bin beats using all slices.
+
+## 2026-12-16 - Task 1 with three seeds (0, 1, 2)
+
+**Setup.** As on 2026-12-15, repeated with seeds 1 and 2 (the seed changes both the fold assignment and the training
+randomness). Per seed: `results/inflation_resnet18_binary_s{0,1,2}.md`; combined by `scripts/seed_summary.py` into
+`results/inflation_resnet18_binary_seeds.md`. Entries: mean +/- sd across seeds [envelope of the per-seed 95%
+subject-bootstrap CIs].
+
+| split | slice bal. acc | subject bal. acc | subject AUROC | inflation, subject bal. acc | inflation, subject AUROC |
+|---|---|---|---|---|---|
+| random image | 1.000 +/- 0.000 | 1.000 +/- 0.000 | 1.000 +/- 0.000 | +0.223 +/- 0.010 [+0.165, +0.289] | +0.128 +/- 0.006 [+0.088, +0.176] |
+| scan level | 0.984 +/- 0.009 | 0.994 +/- 0.006 | 1.000 +/- 0.000 | +0.217 +/- 0.008 [+0.155, +0.275] | +0.128 +/- 0.006 [+0.088, +0.177] |
+| subject level | 0.745 +/- 0.007 [0.697, 0.788] | 0.777 +/- 0.010 [0.709, 0.835] | 0.872 +/- 0.006 [0.821, 0.912] | 0 | 0 |
+| subject level, age >= 60 | 0.580 +/- 0.012 [0.524, 0.641] | 0.622 +/- 0.030 [0.524, 0.730] | 0.643 +/- 0.026 [0.534, 0.759] | -0.016 +/- 0.045 [-0.133, +0.113] | -0.027 +/- 0.031 [-0.138, +0.086] |
+
+Age checks per seed (`results/age_confound_checks{,_s1,_s2}.json`), subject balanced accuracy:
+
+| check | seed 0 | seed 1 | seed 2 |
+|---|---|---|---|
+| age-only logistic regression, all subjects | 0.820 | 0.820 | 0.820 |
+| full-cohort ResNet scored on its subjects aged >= 60 | 0.652 | 0.622 | 0.641 |
+| age-only logistic regression, age >= 60 cohort | 0.472 | 0.487 | 0.525 |
+
+**Reading.** All seed-0 conclusions hold, and the seed-to-seed sd is small next to the effects: inflation of
++0.22 subject balanced accuracy (sd 0.01) from random or scan-level splits; honest subject-split 0.78 (sd 0.01);
+age alone 0.82; image signal beyond age about 0.62-0.65 at age >= 60 (sd 0.03). The age >= 60-trained model is no
+better than the full-cohort model on the same subjects (-0.016 +/- 0.045). Confidence: high for the inflation,
+medium for the size of the age-independent signal (166 subjects, wide CIs).
+
+## 2026-12-16 - Task 2: slice position across three seeds
+
+**Setup.** `scripts/slice_position.py` (500 subject-bootstrap resamples per run and bin), three analyses:
+full-cohort models on all subjects; age >= 60-trained models; full-cohort models scored only on subjects aged >= 60.
+Outputs `results/slice_position/{subject_level_seeds, age60_seeds, fullmodel_on_age60_seeds}.{md,csv,png}`.
+Subject AUROC per bin, mean (sd) across seeds [mean of per-seed 95% CIs]:
+
+| slice bin (approx. level) | full cohort | age >= 60 models | full-cohort models on age >= 60 |
+|---|---|---|---|
+| 100-109 (orbits, posterior fossa) | 0.808 (0.001) [0.760, 0.853] | 0.592 (0.041) [0.507, 0.676] | 0.596 (0.020) [0.512, 0.683] |
+| 110-119 (midbrain, medial temporal) | 0.845 (0.012) [0.802, 0.888] | 0.586 (0.026) [0.497, 0.670] | 0.636 (0.021) [0.551, 0.717] |
+| 120-129 (basal ganglia, 3rd ventricle) | 0.862 (0.012) [0.817, 0.902] | 0.646 (0.029) [0.564, 0.729] | 0.683 (0.031) [0.599, 0.762] |
+| 130-139 | 0.848 (0.007) [0.804, 0.890] | 0.631 (0.011) [0.545, 0.717] | 0.657 (0.027) [0.570, 0.739] |
+| 140-149 (lateral ventricles) | 0.836 (0.008) [0.784, 0.882] | 0.619 (0.024) [0.534, 0.704] | 0.640 (0.006) [0.553, 0.726] |
+| 150-160 (upper ventricles) | 0.838 (0.009) [0.789, 0.881] | 0.631 (0.024) [0.545, 0.714] | 0.641 (0.010) [0.556, 0.721] |
+| all slices | 0.872 (0.006) [0.833, 0.907] | 0.643 (0.026) [0.555, 0.726] | 0.670 (0.016) [0.589, 0.748] |
+
+Paired contrast, bin 120-129 minus bin 100-109 (subject AUROC, same subjects, 2,000 resamples,
+`scripts/bin_contrast.py`):
+
+| analysis | seed 0 | seed 1 | seed 2 |
+|---|---|---|---|
+| full cohort | +0.056 [+0.017, +0.095] | +0.043 [+0.001, +0.084] | +0.065 [+0.023, +0.113] |
+| full-cohort models on age >= 60 | +0.077 [-0.003, +0.154] | +0.083 [+0.004, +0.163] | +0.100 [+0.027, +0.174] |
+| age >= 60 models | +0.069 [-0.013, +0.152] | +0.047 [-0.034, +0.132] | +0.047 [-0.029, +0.125] |
+
+**Reading.** In all three analyses and all seeds the 120-129 bin (basal ganglia and third-ventricle level) is the
+best and 100-109 (skull base, orbits, posterior fossa) the worst; the paired difference is +0.04 to +0.10 AUROC and
+its CI excludes 0 in 5 of 9 cases. Using all slices beats any single bin. Caveat that limits this: the two bins were
+chosen AFTER seeing the seed-0 curve, so the contrast is exploratory and the CIs are optimistic (selection effect);
+seeds 1-2 reuse the same subjects, so they are not an independent replication. Fits the idea that ventricular /
+periventricular atrophy is the most usable 2D signal, but the per-bin curve is shallow and the anatomy labels are by
+eye. Confidence: low to medium.
+
+## 2026-12-16 - Task 2: attribution maps on held-out subjects
+
+**Setup.** Re-ran the seed-0 subject-level and age >= 60 configurations with fold weights saved
+(`configs/attr_*.yaml`); both reproduced the original runs exactly (subject bal. acc 0.778 and 0.597, AUROC 0.875
+and 0.617), so the maps belong to the models reported above. For each fold model, only that fold's test subjects;
+mpr-1 of MR1, every 3rd slice (7,266 slices / 346 subjects; 3,486 / 166 at age >= 60). Methods, target = CDR >= 0.5
+logit: Grad-CAM on the last ResNet block (4 x 4 cells at 128 px, so very coarse); integrated gradients (IG), black
+baseline, 32 steps, absolute values. Maps averaged per slice bin and class. A rough head mask (threshold 12/255,
+largest component, holes filled) splits each slice into background, a 6 px rim (about 1 cm: scalp and skull) and
+inner head. Script `scripts/attribution.py`; outputs `results/attribution/{subject_level_s0, age60_s0}{_maps.png, .md,
+_regions.csv}`.
+
+Share of total attribution (full-cohort model; age >= 60 model in brackets), averaged over bins:
+
+| region | area share | Grad-CAM | IG |
+|---|---|---|---|
+| background | 0.68 | 0.54-0.58 (0.61-0.65) | 0.01 (0.02) |
+| rim (scalp, skull) | 0.09 | 0.10-0.11 (0.09-0.10) | 0.22-0.25 (0.26-0.28) |
+| inner head | 0.23 | 0.31-0.36 (0.26-0.29) | 0.74-0.76 (0.71-0.72) |
+
+Within the head, the rim holds about 28% of the area and gets about 24% (Grad-CAM) or 24-28% (IG) of the
+attribution, so there is no overall preference for the skull rim. Shares barely change across slice bins.
+
+**What the maps show (qualitative).** Mean images are sharp, so averaging maps across subjects is reasonable.
+IG, both classes and both models: strong attribution along the posterior (occipital) skull arc in every bin, and in
+the 130-160 bins a pattern outlining the lateral ventricles and the periventricular tissue. Grad-CAM is coarse and
+weights the posterior half of the head; in the full-cohort model it also leaks into the background at the image
+corner. IG shows a faint regular grid, a known stride artefact of ResNet gradients.
+
+**Caveats.** IG with a black baseline gives (near) zero to black pixels by construction, so its tiny background share
+says nothing about whether the model ignores the background; IG also scales with pixel intensity, which favours the
+bright scalp. Grad-CAM at 4 x 4 cannot localise anything as small as the hippocampus. These maps are descriptive, not
+evidence of what the model "uses"; the Task 3 masking experiments are the right test of the posterior-rim pattern.

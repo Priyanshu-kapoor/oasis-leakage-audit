@@ -1,0 +1,11 @@
+# Same as resnet18_subject_level_age60_binary_s0 but saves the fold weights, for Task 2 attribution maps.
+run_name: resnet18_subject_level_age60_binary_s0_ckpt
+split: subject_level_age60
+task: binary
+image_size: 128
+n_folds: 5
+seed: 0
+epochs: 8
+batch_size: 128
+lr: 0.0003
+save_checkpoints: true
