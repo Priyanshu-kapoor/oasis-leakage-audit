@@ -1,5 +1,54 @@
 # NOTES (dated lab notebook)
 
+## 2026-12-16 - Task 1 seed 0 complete
+- All 4 ResNet-18 runs finished; `results/inflation_resnet18_binary_s0.md` written; age checks in
+  `results/age_confound_checks.json` (`scripts/age_checks.py`).
+- Headline: random/scan splits inflate subject balanced accuracy by +0.22 [+0.17, +0.28]; age alone gets 0.82 on the
+  full cohort; at age >= 60 the CNN gets 0.60-0.65.
+- Next: seeds 1 and 2 for the 4 ResNet configs (~75 min each seed), then Task 2 (accuracy vs slice index from the
+  existing predictions.csv: no new training needed for the first look).
+- Decision: predictions.csv files are committed gzipped (`predictions.csv.gz`, pandas reads them directly); the plain
+  CSVs are git-ignored to keep the repo small.
+
+## 2026-12-15 (about 17:05 IST) - STOPPED again at the user's request
+- Finished (metrics.json present): resnet18_random_image_binary_s0, resnet18_scan_level_binary_s0,
+  resnet18_subject_level_age60_binary_s0.
+- Interrupted: resnet18_subject_level_binary_s0 in fold 1 (restarts from fold 0, about 17 min). Inflation table not run.
+- Resume command (one line, PowerShell, from the repo root):
+  `.venv\Scripts\python.exe -u scripts\sweep.py --glob "configs/resnet18_*_binary_s0.yaml" *> results\log_sweep_task1_s0.txt; .venv\Scripts\python.exe -u scripts\inflation.py --runs results/resnet18_random_image_binary_s0 results/resnet18_scan_level_binary_s0 results/resnet18_subject_level_binary_s0 results/resnet18_subject_level_age60_binary_s0 --reference results/resnet18_subject_level_binary_s0 --out results/inflation_resnet18_binary_s0.md`
+- Seen: age >= 60 run chose epochs 6,1,1,5,3 on the inner validation (very early in two folds): the model overfits
+  fast when subjects are held out; worth a note, not a fix.
+
+## 2026-12-15 - Task 1 sweep resumed (about 16:05 IST)
+- Running in the background: the 4 ResNet-18 configs, then `scripts/inflation.py` (log files `results/log_sweep_task1_s0.txt`,
+  `results/log_inflation.txt`). If stopped again, the resume command below still applies (finished configs are skipped;
+  a config stopped mid-way restarts from fold 0).
+- Resolved the open question from 12-12: same-slice mpr repeats are as close as adjacent slices (median 1.06 vs 1.30,
+  other subjects 6.79; 0/120 exact copies). See WORK_LOG 2026-12-15.
+
+## 2026-12-12 (about 16:30 IST) - Task 1 runs STOPPED at the user's request
+
+### Resume checkpoint
+- **Finished:** raw-pixel baselines, all 4 splits x {k-NN, logistic regression}, seed 0 -> `results/baselines/`
+  (log: `results/log_baselines.txt`, summary: `results/baselines/summary_binary_px64.csv`).
+- **Interrupted:** `resnet18_random_image_binary_s0` was in fold 3 of 5 (no metrics.json; the folder holds only
+  config/folds; it restarts from fold 0 on resume). The other three ResNet configs had not started.
+- **Resume command** (skips anything with metrics.json):
+  `.venv\Scripts\python.exe -u scripts\sweep.py --glob "configs/resnet18_*_binary_s0.yaml" *> results\log_sweep_task1_s0.txt`
+- **Then:** `python scripts/inflation.py --runs results/resnet18_random_image_binary_s0 results/resnet18_scan_level_binary_s0
+  results/resnet18_subject_level_binary_s0 results/resnet18_subject_level_age60_binary_s0
+  --reference results/resnet18_subject_level_binary_s0 --out results/inflation_resnet18_binary_s0.md`
+  (paired subject bootstrap of the inflation; written while the baselines ran, tested on the smoke runs).
+- Not committed yet: baseline predictions.csv files are ~10 MB each; decide before pushing whether to commit them
+  or only metrics.json.
+
+### Seen in the baselines (details in WORK_LOG.md)
+- k-NN on raw 64 px pixels: subject-level balanced accuracy 1.000 on the random split, 0.994 on the scan-level split,
+  0.558 on the subject split. The nearest training image belongs to the same subject for 100% / 98.8% / 0% of test images.
+- Open question: the median nearest-neighbour distance is the same (0.87) for random and scan-level splits, although the
+  scan-level split removes the adjacent slices of the same scan. Check whether the mpr repeats in this Kaggle export are
+  near-identical copies (compare nn_dist distributions; look for exact duplicates across mpr-N). Don't claim either way yet.
+
 ## 2026-12-12 - Setup finished; ready for the first real runs
 
 ### State

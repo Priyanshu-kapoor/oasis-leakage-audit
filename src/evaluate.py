@@ -202,13 +202,20 @@ def summary_table(res: dict) -> str:
     return "\n".join(lines)
 
 
+def read_predictions(run_dir: Path) -> pd.DataFrame:
+    """Read predictions.csv, or the gzipped copy kept in git (predictions.csv.gz)."""
+    run_dir = Path(run_dir)
+    plain = run_dir / "predictions.csv"
+    return pd.read_csv(plain if plain.exists() else run_dir / "predictions.csv.gz")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("run_dir", type=Path)
     ap.add_argument("--n-boot", type=int, default=1000)
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
-    df = pd.read_csv(args.run_dir / "predictions.csv")
+    df = read_predictions(args.run_dir)
     n_classes = len(prob_columns(df))
     res = evaluate_predictions(df, n_classes, n_boot=args.n_boot, seed=args.seed)
     (args.run_dir / "eval.json").write_text(json.dumps(res, indent=2))

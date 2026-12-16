@@ -24,3 +24,6 @@ results/smoke*/
 results/splits/*_seed[0-9].csv
 results/splits/*_seed[0-9][0-9].csv
 results/**/folds.csv
+# plain prediction CSVs are large; the gzipped copies are committed
+results/**/predictions.csv
+results/log_*.txt
