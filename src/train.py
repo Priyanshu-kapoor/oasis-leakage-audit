@@ -97,7 +97,15 @@ def apply_subset(meta: pd.DataFrame, cfg: dict) -> pd.DataFrame:
 
 
 def build_model(arch: str, n_classes: int, pretrained: bool) -> nn.Module:
-    """ResNet with a 1-channel stem: pretrained RGB conv1 weights are summed over the colour axis."""
+    """ResNet-18 or EfficientNet-B0 with a 1-channel stem: pretrained RGB stem weights are summed over colour."""
+    if arch == "efficientnet_b0":
+        m = models.efficientnet_b0(weights=models.EfficientNet_B0_Weights.DEFAULT if pretrained else None)
+        c = m.features[0][0]
+        w = c.weight.data.sum(1, keepdim=True)
+        m.features[0][0] = nn.Conv2d(1, c.out_channels, kernel_size=3, stride=2, padding=1, bias=False)
+        m.features[0][0].weight.data.copy_(w)
+        m.classifier[1] = nn.Linear(m.classifier[1].in_features, n_classes)
+        return m
     if arch != "resnet18":
         raise ValueError(f"unsupported arch {arch}")
     m = models.resnet18(weights=models.ResNet18_Weights.DEFAULT if pretrained else None)

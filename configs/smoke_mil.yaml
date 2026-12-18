@@ -1,0 +1,5 @@
+run_name: smoke_mil
+split: subject_level
+seed: 0
+epochs: 2
+n_boot: 50

@@ -361,3 +361,38 @@ one region only, subject split:
    dementia, not a localised disease pattern. This is a consistency argument, not proof of what the CNN uses.
 Confidence: high for the masking result and the absence of a border/position shortcut; medium for the
 "global atrophy" interpretation (indirect, 166 subjects in the age-matched cohort).
+
+## 2026-12-18 - Does the CNN add anything beyond age and brain volume?
+
+`scripts/incremental_value.py` (outputs `results/incremental_value/`). Per subject, the CNN's out-of-fold score
+(logit of the mean slice probability) is stacked with age and nWBV in a logistic regression, cross-validated on the
+CNN run's own subject folds, and compared with age + nWBV alone. Gain = AUROC difference; 95% CI by paired subject
+bootstrap; p from 1,000 permutations of the CNN score across subjects (keeps age and nWBV intact).
+
+| models / cohort | AUROC age+nWBV | AUROC CNN alone | AUROC age+nWBV+CNN | gain (3 seeds) |
+|---|---|---|---|---|
+| full-cohort CNN, all 347 subjects | 0.894-0.895 | 0.865-0.875 | 0.894-0.900 | -0.001 to +0.005, all CIs include 0 |
+| full-cohort CNN, scored on 166 subjects >= 60 | 0.736-0.742 | 0.660-0.689 | 0.734-0.745 | -0.002 to +0.005, all CIs include 0 |
+| CNN trained on >= 60 only | 0.742-0.748 | 0.617-0.670 | 0.732-0.747 | -0.009 to -0.001, all CIs include 0 |
+
+Permutation p: 0.03-0.79; the one p < 0.05 (seed 2, full cohort, gain +0.005) is a single seed among nine with a
+bootstrap CI including 0, and I read it as noise.
+
+**Reading.** On these slices the CNN's subject score carries no measurable information about dementia beyond age
+and one global atrophy number from the OASIS table. Combined with the histogram probe and the masking results, the
+CNN is best described as a global-atrophy estimator. Caveats: the stacking has a small leak (a training subject's
+CNN score came from a CNN whose training set included the outer test fold; the second stage fits only 3-4 weights);
+nWBV is itself image-derived from the original 3D scans, so this says the 2D CNN does not beat a classical volumetric
+measure, not that images are useless. Confidence: high that the gain is below ~0.02 AUROC on the full cohort; the
+age >= 60 CIs allow up to ~+0.04.
+
+## 2026-12-18 - Masking at age >= 60 completed to 3 seeds
+
+| input (age >= 60, subject split) | subject bal. acc | subject AUROC |
+|---|---|---|
+| full image (3 seeds) | 0.622 +/- 0.030 | 0.643 +/- 0.026 |
+| inner head only (3 seeds) | 0.623 +/- 0.019 | 0.673 +/- 0.012 |
+| scalp/skull rim only (3 seeds) | 0.508 +/- 0.021 | 0.497 +/- 0.009 |
+
+The single-seed result holds: the rim alone is at chance once age is matched; the brain region alone is at least as
+good as the full image.

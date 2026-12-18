@@ -1,0 +1,17 @@
+split: subject_level
+task: binary
+image_size: 128
+n_folds: 5
+seed: 1
+epochs: 20
+bags_per_batch: 6
+lr: 0.0001
+weight_decay: 0.0001
+attn_dim: 128
+augment: true
+amp: true
+n_boot: 1000
+cache_dir: data/cache
+results_dir: results
+pretrained: true
+run_name: mil_subject_level_binary_s1

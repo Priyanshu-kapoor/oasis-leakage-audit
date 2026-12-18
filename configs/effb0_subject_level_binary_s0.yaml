@@ -1,0 +1,11 @@
+# Second backbone: EfficientNet-B0 (1-channel stem), otherwise identical to resnet18_subject_level_binary (same folds, epochs, lr).
+run_name: effb0_subject_level_binary_s0
+split: subject_level
+task: binary
+image_size: 128
+n_folds: 5
+seed: 0
+epochs: 8
+batch_size: 128
+lr: 0.0003
+arch: efficientnet_b0

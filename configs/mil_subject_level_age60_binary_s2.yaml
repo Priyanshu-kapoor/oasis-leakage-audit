@@ -1,0 +1,8 @@
+# Task 1 extension: attention-MIL over the 61 slices of a scan (src/mil.py). Same subject folds as resnet18_subject_level_age60_binary_s2.
+run_name: mil_subject_level_age60_binary_s2
+split: subject_level_age60
+task: binary
+seed: 2
+epochs: 20
+bags_per_batch: 6
+lr: 0.0001

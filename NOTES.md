@@ -1,5 +1,34 @@
 # NOTES (dated lab notebook)
 
+## 2026-12-19 01:10 IST - HOLD by request (resume only when told; 11:30 plan cancelled unless told)
+Resumed for ~1 min and stopped again; nothing new finished. Still to run (delete any partial folder first):
+mil_subject_level_binary_s2, mil_subject_level_age60_binary_s1, s2; effb0_subject_level_binary_s0, s1, s2.
+Age >= 60 masking 3-seed summary is now in WORK_LOG and the write-up.
+
+## 2026-12-18 22:57 IST - PAUSED again by request (resume only when told)
+Finished since the first pause: age >= 60 masking s2 (inner, rim) -> masking now 3 seeds; MIL age60_s0 and subject_level s1.
+- mask_inner_subject_level_age60_binary_s1: bacc 0.601 AUROC 0.660
+- mask_inner_subject_level_age60_binary_s2: bacc 0.633 AUROC 0.683
+- mask_rim_subject_level_age60_binary_s1: bacc 0.488 AUROC 0.497
+- mask_rim_subject_level_age60_binary_s2: bacc 0.531 AUROC 0.506
+- mil_subject_level_binary_s1: bacc 0.744 AUROC 0.844
+- mil_subject_level_age60_binary_s0: bacc 0.646 AUROC 0.677
+Cut off (delete partial folder, rerun): mil_subject_level_binary_s2, effb0_subject_level_binary_s0.
+Not started: mil age60 s1, s2; effb0 s1, s2. WORK_LOG + write-up already have the incremental-value section; masking/MIL not yet written up; nothing committed today.
+
+## 2026-12-18 17:10 IST - PAUSED by request (resume only when told). Checkpoint
+Finished:
+- `scripts/incremental_value.py` -> `results/incremental_value/*.md`: CNN score stacked on age + nWBV adds nothing
+  measurable (gain -0.009 to +0.005 AUROC over 9 runs; all bootstrap CIs include 0).
+- Age >= 60 masking: inner s1, rim s1 done (s0 done earlier).
+- Attention-MIL (`src/mil.py`): mil_subject_level_binary_s0 done: subject bal. acc 0.800 [0.7496019198767693, 0.8471765634220764], AUROC 0.857 [0.8161527261841588, 0.8951181356097087].
+- EfficientNet-B0 option in `src/train.py` (`arch: efficientnet_b0`), smoke-tested; configs `configs/effb0_*`.
+Cut off (delete the partial folder, then rerun):
+- mask_inner_subject_level_age60_binary_s2 (partial), mask_rim_subject_level_age60_binary_s2 (not started).
+- mil_subject_level_age60_binary_s0 (partial); mil s1, s2 and age60 s1, s2 not started.
+- effb0_subject_level_binary_s0-2 not started.
+Not yet written up: WORK_LOG section, write-up paragraph, README commands, commit/push. Hard stop for new runs: noon 19 Dec.
+
 ## 2026-12-18 - Task 3 finished; write-up from now on
 - All masking runs and shortcut probes had finished before the laptop went offline on 12-17; the GitHub sign-in in the
   Terminal panel worked and the push went through.

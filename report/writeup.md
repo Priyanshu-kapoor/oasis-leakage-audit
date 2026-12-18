@@ -92,8 +92,8 @@ Each probe sees one crude property of the slice and uses the same subject folds 
 | 32-bin intensity histogram | **0.880** [0.832, 0.921] | **0.690** [0.593, 0.782] |
 | nWBV, one atrophy number from the OASIS table | 0.904 [0.873, 0.935] | 0.705 [0.620, 0.787] |
 | ResNet-18, full image | 0.872 [0.821, 0.912] | 0.643 [0.534, 0.759] |
-| ResNet-18, brain region only (scalp/skull and background zeroed) | 0.877 ± 0.011 | 0.675 (1 seed) |
-| ResNet-18, scalp/skull ring only | 0.720 ± 0.009 | 0.488 (1 seed) |
+| ResNet-18, brain region only (scalp/skull and background zeroed) | 0.877 ± 0.011 | 0.673 ± 0.012 |
+| ResNet-18, scalp/skull ring only | 0.720 ± 0.009 | 0.497 ± 0.009 |
 
 * **No border or position shortcut.** Borders and head geometry carry a little information that fades at age >= 60:
   they track age, not dementia.
@@ -103,6 +103,11 @@ Each probe sees one crude property of the slice and uses the same subject folds 
   tissue predicts as well as ResNet-18, and better at age >= 60; the single table value nWBV does as well again. The
   CNN's accuracy is therefore consistent with it having learned global atrophy, which mixes ageing and dementia,
   rather than a localised pattern. This is a consistency argument, not proof of what the network uses.
+
+**Does the CNN add anything beyond age and brain volume?** Stacking the CNN's subject score onto age + nWBV in a
+logistic regression on the same folds changed AUROC by -0.009 to +0.005 across 9 runs (3 seeds x full cohort, full
+cohort scored at age >= 60, models trained at age >= 60); every subject-bootstrap CI includes 0. On these slices the
+CNN is, in effect, a global-atrophy estimator.
 
 ## 4. What I do not trust, and what would change my mind
 
@@ -117,8 +122,8 @@ Each probe sees one crude property of the slice and uses the same subject folds 
 * **The demographics come from a Kaggle mirror** of the OASIS cross-sectional table; I checked internal consistency
   (CDR vs folder label) but not every row against the official release.
 * **Post-hoc choices:** the slice-band contrast and the rim width of the head mask were chosen after looking at data.
-* **Crude masks, few seeds for masking at age >= 60.** The "brain only" region is a thresholded and eroded head mask,
-  not a skull-strip (low slices keep orbits and face); the age >= 60 masking runs used one seed.
+* **Crude masks.** The "brain only" region is a thresholded and eroded head mask, not a skull-strip (low slices keep
+  orbits and face).
 * **Label granularity:** binary CDR hides the very-mild/mild distinction; the 2 Moderate subjects make 4-class
   results meaningless.
 
