@@ -306,3 +306,58 @@ corner. IG shows a faint regular grid, a known stride artefact of ResNet gradien
 says nothing about whether the model ignores the background; IG also scales with pixel intensity, which favours the
 bright scalp. Grad-CAM at 4 x 4 cannot localise anything as small as the hippocampus. These maps are descriptive, not
 evidence of what the model "uses"; the Task 3 masking experiments are the right test of the posterior-rim pattern.
+
+## 2026-12-17/18 - Task 3: shortcuts, confounds and masking
+
+**Region masks.** `scripts/masks.py` labels every 128 px slice as background, outer 6 px rim of the head (scalp and
+skull, approximately) and inner head (mostly brain; at low slices also orbits and face). Threshold 12/255, largest
+component, holes filled, erosion for the rim. Visually checked on random slices; it is a geometric approximation, not
+a skull-strip.
+
+**Shortcut probes** (`scripts/shortcuts.py`, outputs `results/shortcuts/`). Per-slice logistic regression and
+gradient boosting on one feature set at a time, same subject folds as the CNN, subject = mean probability, 3 seeds.
+Subject AUROC, mean over seeds [envelope of per-seed 95% CIs], best of the two models:
+
+| feature set | all subjects | age >= 60 |
+|---|---|---|
+| slice index only (control) | 0.500 | 0.503 |
+| 4 px image border (mostly background) | 0.656 [0.555, 0.745] (boosting) | 0.598 [0.491, 0.708] |
+| head geometry (area, centroid, box) | 0.633 [0.555, 0.713] (logistic) | 0.546 [0.439, 0.661] |
+| mean intensity (1 number) | 0.761 [0.699, 0.819] (boosting) | 0.556 [0.457, 0.649] |
+| 32-bin intensity histogram + mean, sd | 0.880 [0.832, 0.921] | 0.690 [0.593, 0.782] |
+| ResNet-18 on the full image (for comparison) | 0.872 [0.821, 0.912] | 0.643 [0.534, 0.759] |
+
+**Table-variable classifiers** (`scripts/tabular_checks.py`, `results/tabular_checks.md`), subject level, same folds:
+
+| features | all subjects AUROC | age >= 60 AUROC |
+|---|---|---|
+| age | 0.844 [0.802, 0.884] | 0.457 [0.342, 0.587] |
+| nWBV (normalised whole-brain volume, from the OASIS table) | 0.904 [0.873, 0.935] | 0.705 [0.620, 0.787] |
+| age + nWBV | 0.895 [0.861, 0.927] | 0.746 [0.662, 0.822] |
+
+**Masking** (`input_mask` in the config; `configs/mask_*.yaml`, `results/mask_*`). ResNet-18 trained and tested on
+one region only, subject split:
+
+| input | subject bal. acc | subject AUROC |
+|---|---|---|
+| full image (reference, 3 seeds) | 0.777 +/- 0.010 | 0.872 +/- 0.006 |
+| inner head only (3 seeds) | 0.785 +/- 0.003 | 0.877 +/- 0.011 |
+| rim only, scalp and skull (3 seeds) | 0.621 +/- 0.020 | 0.720 +/- 0.009 |
+| age >= 60: full image (3 seeds) | 0.622 +/- 0.030 | 0.643 +/- 0.026 |
+| age >= 60: inner head only (seed 0) | 0.635 [0.564, 0.711] | 0.675 [0.594, 0.757] |
+| age >= 60: rim only (seed 0) | 0.506 [0.428, 0.582] | 0.488 [0.398, 0.580] |
+
+**Reading.**
+1. No strong non-anatomical shortcut. Slice index is useless (control works). Borders and head position/size carry a
+   little information on the full cohort (AUROC 0.63-0.66), most of which disappears at age >= 60 (0.55-0.60, CIs
+   including 0.5): they track age (head size and position, scalp) more than dementia.
+2. Removing the scalp and skull changes nothing (inner-only 0.877 vs full 0.872), and the scalp/skull ring alone is
+   at chance in the age-matched cohort (0.488). The posterior-skull pattern in the IG maps is therefore not a disease
+   shortcut; on the full cohort the rim's 0.72 AUROC is age information.
+3. The strongest finding: a 32-bin intensity histogram, which knows nothing about where anything is, matches the CNN
+   (0.880 vs 0.872) and beats it at age >= 60 (0.690 vs 0.643). The histogram measures the share of dark CSF versus
+   tissue, i.e. global atrophy; the OASIS table's single atrophy number nWBV does as well or better (0.904; 0.705 at
+   age >= 60). So the CNN's performance is consistent with it having learned global atrophy, which mixes ageing and
+   dementia, not a localised disease pattern. This is a consistency argument, not proof of what the CNN uses.
+Confidence: high for the masking result and the absence of a border/position shortcut; medium for the
+"global atrophy" interpretation (indirect, 166 subjects in the age-matched cohort).

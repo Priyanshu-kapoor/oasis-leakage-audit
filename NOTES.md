@@ -1,5 +1,21 @@
 # NOTES (dated lab notebook)
 
+## 2026-12-18 - Task 3 finished; write-up from now on
+- All masking runs and shortcut probes had finished before the laptop went offline on 12-17; the GitHub sign-in in the
+  Terminal panel worked and the push went through.
+- Added `scripts/tabular_checks.py` (age / nWBV classifiers, CPU, seconds) to interpret the histogram result; no new
+  GPU runs from today.
+- Mask experiment budget: age >= 60 masking has one seed only (stated in the write-up).
+- Write-up draft: `report/writeup.md`. README now carries the result tables and the full reproduce sequence.
+
+### Methods in plain words (Task 3)
+- **Shortcut probe:** a simple classifier sees only one crude property of the slice (its border pixels, its brightness
+  histogram, where the head sits); if that alone predicts the label, a CNN could exploit it without learning anatomy.
+- **Region masking:** retrain the CNN with everything outside one region set to black; if accuracy holds with the brain
+  alone and collapses with the skull ring alone, the skull is not what the model needs.
+- **nWBV:** normalised whole-brain volume from the OASIS table, the brain's share of intracranial volume; it falls with
+  both age and dementia, so it is a one-number summary of atrophy.
+
 ## 2026-12-16 (evening) - Task 1 x 3 seeds and Task 2 done
 - Seeds 1 and 2 finished (the laptop went offline after they ended; nothing was lost). Seed summary:
   `results/inflation_resnet18_binary_seeds.md` (`scripts/seed_summary.py`). Inflation +0.22 (sd 0.01).

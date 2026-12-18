@@ -1,0 +1,11 @@
+# Task 3 masking: ResNet-18 trained and tested on the inner region only (others set to 0). Otherwise as resnet18_subject_level_age60_binary_s0.
+run_name: mask_inner_subject_level_age60_binary_s0
+split: subject_level_age60
+task: binary
+image_size: 128
+n_folds: 5
+seed: 0
+epochs: 8
+batch_size: 128
+lr: 0.0003
+input_mask: inner

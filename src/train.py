@@ -49,6 +49,7 @@ def load_config(path: Path) -> dict:
         "arch": "resnet18", "pretrained": True, "class_weight": "balanced", "augment": True,
         "select_epoch": True, "n_boot": 1000, "cache_dir": "data/cache", "results_dir": "results",
         "subset_subjects": None, "subset_slices_per_subject": None, "amp": True, "save_checkpoints": False,
+        "input_mask": "none",
     }
     user = yaml.safe_load(Path(path).read_text()) or {}
     unknown = set(user) - set(cfg) - {"run_name"}
@@ -244,6 +245,13 @@ def run(cfg: dict) -> dict:
     t_load = time.time()
     rows = np.sort(folds["row"].to_numpy())
     X_all = torch.from_numpy(np.array(X[rows], copy=True))  # load only the rows we need
+    if cfg["input_mask"] != "none":
+        # Task 3 masking: keep only one region (labels from scripts/masks.py: 0 background, 1 rim, 2 inner head)
+        keep = {"inner": 2, "rim": 1}[cfg["input_mask"]]
+        R = np.load(Path(cfg["cache_dir"]) / f"regions_{cfg['image_size']}.npy", mmap_mode="r")
+        X_all = X_all * torch.from_numpy(np.array(R[rows]) == keep)
+        print(f"  input_mask={cfg['input_mask']}: kept region {keep}, mean kept fraction "
+              f"{float((X_all > 0).float().mean()):.3f}")
     pos = {r: i for i, r in enumerate(rows)}
     folds["pos"] = folds["row"].map(pos)
     print(f"  loaded {tuple(X_all.shape)} uint8 in {time.time() - t_load:.1f}s")

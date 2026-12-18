@@ -27,3 +27,5 @@ results/**/folds.csv
 # plain prediction CSVs are large; the gzipped copies are committed
 results/**/predictions.csv
 results/log_*.txt
+# shortcut-probe predictions are cheap to regenerate (scripts/shortcuts.py, CPU minutes); metrics are committed
+results/shortcuts/**/predictions.csv.gz
