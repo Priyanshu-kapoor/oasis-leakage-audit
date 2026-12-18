@@ -396,3 +396,42 @@ age >= 60 CIs allow up to ~+0.04.
 
 The single-seed result holds: the rim alone is at chance once age is matched; the brain region alone is at least as
 good as the full image.
+
+## 2026-12-19 - Attention-MIL over the slices of a scan
+
+`src/mil.py`, configs `configs/mil_*.yaml`, summary `scripts/mil_summary.py` -> `results/mil_summary.md`,
+`results/mil_attention_by_slice.png`. One model per scan: ResNet-18 slice encoder, gated attention pooling over the
+61 slices (Ilse et al., 2018), linear classifier; one random scan per subject per epoch; 20 epochs with inner
+subject-grouped validation for epoch selection; subject score = mean over that subject's scans. Same folds as the
+ResNet-18 runs.
+
+| model | cohort | subject bal. acc | subject AUROC |
+|---|---|---|---|
+| ResNet-18 + mean slice probability | all subjects | 0.777 +/- 0.010 | 0.872 +/- 0.006 |
+| attention-MIL | all subjects | 0.782 +/- 0.033 | 0.856 +/- 0.011 |
+| ResNet-18 + mean slice probability | age >= 60 | 0.622 +/- 0.030 | 0.643 +/- 0.026 |
+| attention-MIL | age >= 60 | 0.625 +/- 0.027 | 0.646 +/- 0.047 |
+
+Learned attention, relative to uniform (1.0), all subjects: skull-base band 100-109 0.74-0.77, bands 120-149
+1.01-1.13; similar for both classes. At age >= 60 the profile is flatter (0.85-1.10) and slightly favours lower bands.
+
+**Reading.** Learning which slices to use does not help: MIL ties with plain slice averaging in both cohorts. The
+attention is close to uniform, which fits the Task 2 finding of a flat slice-position curve and the global-atrophy
+interpretation: the signal is spread over the brain rather than concentrated at one level. The down-weighting of the
+skull base agrees with that band being the weakest in Task 2. Negative result, high confidence for the full cohort;
+the age >= 60 attention profile is noisy (seed sd up to 0.1).
+
+## 2026-12-19 - Second backbone: EfficientNet-B0
+
+`arch: efficientnet_b0` in `src/train.py` (1-channel stem from summed ImageNet weights), configs
+`configs/effb0_subject_level_binary_s*.yaml`; everything else identical to the ResNet-18 subject-level runs.
+
+| backbone (subject split, 3 seeds) | slice bal. acc | subject bal. acc | subject AUROC | gain over age + nWBV |
+|---|---|---|---|---|
+| ResNet-18 | 0.745 | 0.777 +/- 0.010 | 0.872 +/- 0.006 | -0.001 to +0.005 |
+| EfficientNet-B0 | 0.735 | 0.767 +/- 0.030 | 0.865 +/- 0.013 [0.808, 0.911] | -0.001 to +0.002 |
+
+**Reading.** A different architecture lands in the same place, and also adds nothing over age + nWBV
+(`results/incremental_value/effb0_full_cohort.md`). The honest-split number and the "global atrophy" conclusion are
+not ResNet-specific. Not run for EfficientNet: the random/scan splits (the leakage mechanism is shown model-free by
+k-NN) and the age >= 60 cohort (time).

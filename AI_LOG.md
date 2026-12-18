@@ -26,3 +26,9 @@ The AI assistant used for code and setup was Claude (Anthropic), via the Claude 
 - **What was wrong:** Grad-CAM returns an all-zero map when a slice has no positive evidence for the target class. Those slices got shares of 0 / 0 / 0, which dragged the bin means down: in the smoke test the three Grad-CAM shares summed to 0.59-0.90 instead of 1.
 - **How it was caught:** checking that the shares in the smoke-test table sum to 1 per row.
 - **Fix:** all-zero maps get undefined (NaN) shares and are excluded from the means; the script prints how many slices were excluded. Rows now sum to 1.
+
+## 2026-12-19 - MIL attention weights normalised over the wrong group (3x too large)
+- **Produced:** `scripts/mil_summary.py` computing a "relative attention" per slice as attention x (number of slices in the scan), so that 1.0 means uniform weight. The slice count came from `groupby("scan_id").transform("size")` on the attention tables of all three seeds concatenated.
+- **What was wrong:** each scan appears once per seed, so the group size was 183 instead of 61 and every relative weight was three times too large (band means 2.2-3.4 where they must average 1).
+- **How it was caught:** the band means could not all be above 1 if the weights per scan sum to 1; checked by reading the first summary table.
+- **Fix:** group by (seed, scan_id). Band means now range 0.74-1.13 around 1.

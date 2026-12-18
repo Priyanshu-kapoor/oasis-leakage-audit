@@ -19,6 +19,8 @@ OASIS-1). Write-up: [`report/writeup.md`](report/writeup.md). Research record: [
 * Slice position: flat within uncertainty; basal-ganglia band best, skull-base band worst (exploratory).
 * Shortcuts: no border or head-position shortcut; brain-only input = full image; skull-only input at chance at
   age >= 60; a 32-bin intensity histogram matches the CNN (AUROC 0.880), as does nWBV (0.904).
+* Beyond: stacking the CNN score onto age + nWBV adds nothing (AUROC gain -0.009 to +0.005, all CIs include 0);
+  attention-MIL (0.856) and EfficientNet-B0 (0.865) tie with ResNet-18 (0.872).
 
 ## Dataset facts (measured by `scripts/audit_data.py`, full table in `results/data_audit.md`)
 86,437 images, 347 subjects, 1,417 scans, 61 slices per scan (indices 100-160), 496 x 248 px.
@@ -79,6 +81,18 @@ Task 3:
 .\.venv\Scripts\python.exe scripts\sweep.py --glob "configs/mask_*.yaml"
 ```
 
+Beyond the three tasks (CNN vs age + brain volume, attention-MIL, second backbone):
+
+```powershell
+foreach ($s in 0,1,2) { .\.venv\Scripts\python.exe -m src.mil configs\mil_subject_level_binary_s$s.yaml; .\.venv\Scripts\python.exe -m src.mil configs\mil_subject_level_age60_binary_s$s.yaml }
+.\.venv\Scripts\python.exe scripts\mil_summary.py
+.\.venv\Scripts\python.exe scripts\sweep.py --glob "configs/effb0_*.yaml"
+.\.venv\Scripts\python.exe scripts\incremental_value.py --runs results/resnet18_subject_level_binary_s0 results/resnet18_subject_level_binary_s1 results/resnet18_subject_level_binary_s2 --tag full_cohort
+.\.venv\Scripts\python.exe scripts\incremental_value.py --runs results/resnet18_subject_level_binary_s0 results/resnet18_subject_level_binary_s1 results/resnet18_subject_level_binary_s2 --min-age 60 --tag fullmodel_on_age60
+.\.venv\Scripts\python.exe scripts\incremental_value.py --runs results/resnet18_subject_level_age60_binary_s0 results/resnet18_subject_level_age60_binary_s1 results/resnet18_subject_level_age60_binary_s2 --tag age60_models
+.\.venv\Scripts\python.exe scripts\incremental_value.py --runs results/effb0_subject_level_binary_s0 results/effb0_subject_level_binary_s1 results/effb0_subject_level_binary_s2 --tag effb0_full_cohort --n-perm 500
+```
+
 Smoke test (about 1 minute): `.\.venv\Scripts\python.exe scripts\sweep.py configs\smoke_random_image.yaml configs\smoke_subject_level.yaml`
 
 Any run can be re-scored from its predictions: `.\.venv\Scripts\python.exe -m src.evaluate results\<run>`.
@@ -90,6 +104,7 @@ Prediction files are stored gzipped (`predictions.csv.gz`); the scripts read eit
 | `src/data/parse.py` | filename parser (fails loudly), class and task label maps |
 | `src/splits.py` | 5-fold StratifiedGroupKFold for random_image, scan_level, subject_level, subject_level_age60 |
 | `src/train.py` | config-driven ResNet-18 CV training (AMP, fixed seeds, inner-validation epoch selection, optional input masks) |
+| `src/mil.py` | attention-MIL over the slices of a scan |
 | `src/evaluate.py` | slice and subject metrics, majority baseline, subject-bootstrap 95% CIs |
 | `scripts/` | audit, cache, masks, baselines, sweep, inflation, seed summary, age and table checks, slice position, attribution, shortcuts |
 | `configs/` | one YAML per run |

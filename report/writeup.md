@@ -109,6 +109,13 @@ logistic regression on the same folds changed AUROC by -0.009 to +0.005 across 9
 cohort scored at age >= 60, models trained at age >= 60); every subject-bootstrap CI includes 0. On these slices the
 CNN is, in effect, a global-atrophy estimator.
 
+**Learning the slice weighting does not help.** An attention-MIL model that weights the 61 slices of a scan itself
+(Ilse et al., 2018) ties with simple averaging: subject AUROC 0.856 ± 0.011 vs 0.872 ± 0.006 (age >= 60: 0.646 vs
+0.643). Its learned weights are close to uniform (0.74-1.13 of uniform), lowest at the skull base, consistent with 3.3.
+
+**Not architecture-specific.** EfficientNet-B0 on the same folds reaches subject AUROC 0.865 ± 0.013 (balanced
+accuracy 0.767 ± 0.030) and likewise adds nothing over age + nWBV (gain -0.001 to +0.002).
+
 ## 4. What I do not trust, and what would change my mind
 
 * **Age-matched numbers rest on 166 subjects** (about 33 per test fold); the CIs are wide and the size of the
@@ -116,7 +123,7 @@ CNN is, in effect, a global-atrophy estimator.
 * **Preprocessing is not mine.** The Kaggle slices are already cut, resized to a 2:1 frame and appear spatially
   normalised; I did not verify against the original volumes, and the anatomical level of each slice index is read by
   eye from one subject.
-* **One architecture, untuned.** ResNet-18 at 128 px with a fixed 8-epoch budget; the inner validation often picked
+* **Two architectures, untuned.** ResNet-18 (and EfficientNet-B0, MIL) at 128 px with a fixed 8-epoch budget; the inner validation often picked
   epochs 1-3 on subject splits (fast overfitting). A better model might find more signal, but the leakage and age
   conclusions are shared by model-free pixel probes, which makes them robust to this.
 * **The demographics come from a Kaggle mirror** of the OASIS cross-sectional table; I checked internal consistency

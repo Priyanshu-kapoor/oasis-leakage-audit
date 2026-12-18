@@ -1,5 +1,9 @@
 # NOTES (dated lab notebook)
 
+## 2026-12-19 03:30 IST - ALL PLANNED EXPERIMENTS FINISHED
+MIL 6/6 and EfficientNet-B0 3/3 done and written up (WORK_LOG, write-up, README). Nothing queued. Remaining work is the
+report (Priyanshu, evening of 19 Dec): rewrite in own voice, check references.
+
 ## 2026-12-19 01:10 IST - HOLD by request (resume only when told; 11:30 plan cancelled unless told)
 Resumed for ~1 min and stopped again; nothing new finished. Still to run (delete any partial folder first):
 mil_subject_level_binary_s2, mil_subject_level_age60_binary_s1, s2; effb0_subject_level_binary_s0, s1, s2.
