@@ -6,7 +6,6 @@ Feature sets (computed on the 128 px cache, where the 496 x 248 slice occupies r
 * mean       - mean intensity of the slice only (1 feature);
 * geometry   - head mask area, centroid (row, col), bounding-box height and width, rim and inner areas
                (from data/cache/regions_128.npy; head position and size);
-* slice      - slice index only (control: should be useless, every subject has every slice).
 Each set: per-slice logistic regression (standardised, class-balanced) and a histogram gradient-boosting model,
 trained on the training folds of the same subject-level folds as the CNN; scored like the CNN (subject = mean
 probability, subject-bootstrap CIs).
@@ -67,7 +66,7 @@ def build_features(cache: Path) -> dict[str, np.ndarray]:
         wid = cols_any.sum(1).astype(np.float32)
         geom.append(np.column_stack([area, cy, cx, hgt, wid, (r == 1).sum((1, 2)), (r == 2).sum((1, 2))]))
     return {"border": np.concatenate(border), "histogram": np.concatenate(hist), "mean": np.concatenate(mean),
-            "geometry": np.concatenate(geom), "slice": meta[["slice_index"]].to_numpy(np.float32)}
+            "geometry": np.concatenate(geom)}
 
 
 def model(name: str, seed: int):
@@ -82,7 +81,7 @@ def main() -> None:
     ap.add_argument("--cache", type=Path, default=Path("data/cache"))
     ap.add_argument("--seeds", type=int, nargs="+", default=[0])
     ap.add_argument("--splits", nargs="+", default=["subject_level", "subject_level_age60"])
-    ap.add_argument("--features", nargs="+", default=["border", "histogram", "mean", "geometry", "slice"])
+    ap.add_argument("--features", nargs="+", default=["border", "histogram", "mean", "geometry"])
     ap.add_argument("--models", nargs="+", default=["logreg", "hgb"])
     ap.add_argument("--n-boot", type=int, default=1000)
     ap.add_argument("--out", type=Path, default=Path("results/shortcuts"))

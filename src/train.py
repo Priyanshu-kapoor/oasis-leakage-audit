@@ -48,7 +48,7 @@ def load_config(path: Path) -> dict:
         "folds_to_run": None, "epochs": 10, "batch_size": 128, "lr": 3e-4, "weight_decay": 1e-4,
         "arch": "resnet18", "pretrained": True, "class_weight": "balanced", "augment": True,
         "select_epoch": True, "n_boot": 1000, "cache_dir": "data/cache", "results_dir": "results",
-        "subset_subjects": None, "subset_slices_per_subject": None, "amp": True, "save_checkpoints": False, "shuffle_subject_labels": False,
+        "subset_subjects": None, "subset_slices_per_subject": None, "amp": True, "save_checkpoints": False, "shuffle_subject_labels": False, "leak_slices_per_test_subject": 0, "train_subject_frac": 1.0,
         "input_mask": "none",
     }
     user = yaml.safe_load(Path(path).read_text()) or {}
@@ -276,6 +276,20 @@ def run(cfg: dict) -> dict:
         t0 = time.time()
         tr = folds[folds["fold"] != f].reset_index(drop=True)
         te = folds[folds["fold"] == f].reset_index(drop=True)
+        if cfg["leak_slices_per_test_subject"] > 0:
+            # Leakage dose-response: move k random images of every test subject into training; score the rest.
+            k = cfg["leak_slices_per_test_subject"]
+            leak = te.groupby("subject_id", group_keys=False).sample(n=k, random_state=cfg["seed"] * 100 + f)
+            tr = pd.concat([tr, leak], ignore_index=True)
+            te = te.drop(leak.index).reset_index(drop=True)
+            print(f"  leak: {len(leak)} images of {leak['subject_id'].nunique()} test subjects moved to training")
+        if cfg["train_subject_frac"] < 1.0:
+            # Learning curve: keep a class-stratified random fraction of the TRAINING subjects; the test fold is untouched.
+            ts = tr.groupby("subject_id")["label"].first()
+            keep = ts.groupby(ts, group_keys=False).sample(frac=cfg["train_subject_frac"],
+                                                           random_state=cfg["seed"] * 100 + f).index
+            tr = tr[tr["subject_id"].isin(keep)].reset_index(drop=True)
+            print(f"  train_subject_frac={cfg['train_subject_frac']}: {len(keep)} training subjects kept")
         va_mask = inner_val_split(tr, cfg["split"], cfg["seed"] + f) if cfg["select_epoch"] else np.zeros(len(tr), bool)
         fit, va = tr[~va_mask], tr[va_mask]
         print(f"  fold {f}: train {len(fit)} / inner-val {len(va)} / test {len(te)} images "

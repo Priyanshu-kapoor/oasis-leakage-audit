@@ -1,0 +1,11 @@
+# Leakage dose-response: 3 random images of each test subject moved into training; otherwise as resnet18_subject_level_binary_s2.
+run_name: leak3_subject_level_binary_s2
+split: subject_level
+task: binary
+image_size: 128
+n_folds: 5
+seed: 2
+epochs: 8
+batch_size: 128
+lr: 0.0003
+leak_slices_per_test_subject: 3

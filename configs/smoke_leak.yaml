@@ -1,0 +1,13 @@
+# Smoke test: tiny end-to-end run, checks the plumbing only (numbers are meaningless).
+run_name: smoke_leak
+split: subject_level
+task: binary
+image_size: 128
+n_folds: 2
+seed: 0
+epochs: 1
+batch_size: 64
+subset_subjects: 20
+subset_slices_per_subject: 10
+n_boot: 200
+leak_slices_per_test_subject: 3

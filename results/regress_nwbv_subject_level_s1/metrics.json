@@ -1,0 +1,18 @@
+{
+  "n_subjects": 347,
+  "pearson_r_subject": 0.9435384189750721,
+  "mae_subject": 0.016396459757664603,
+  "pearson_r_age60": 0.821341173315007,
+  "auroc_pred_nwbv_vs_label": 0.8912559175717071,
+  "auroc_true_nwbv_vs_label": 0.9061774807388843,
+  "auroc_pred_nwbv_vs_label_age60": 0.6687000726216412,
+  "auroc_true_nwbv_vs_label_age60": 0.7127814088598402,
+  "args": {
+    "split": "subject_level",
+    "seed": "1",
+    "epochs": "6",
+    "batch": "128",
+    "lr": "0.0003",
+    "cache": "data\\cache"
+  }
+}

@@ -93,15 +93,15 @@ Each probe sees one crude property of the slice and uses the same subject folds 
 
 | input | all subjects | age >= 60 |
 |---|---|---|
-| slice index only (control) | 0.50 | 0.50 |
-| 4 px image border / head position and size | 0.63-0.66 | 0.55-0.60 (CIs include 0.5) |
+| 4 px image border (mostly background) | 0.66 | 0.60 (CI includes 0.5) |
+| head position and size (mask area, centroid, box) | 0.63 | 0.55 (CI includes 0.5) |
 | 32-bin intensity histogram | **0.880** [0.832, 0.921] | **0.690** [0.593, 0.782] |
 | nWBV, one atrophy number from the OASIS table | 0.904 [0.873, 0.935] | 0.705 [0.620, 0.787] |
 | ResNet-18, full image | 0.872 [0.821, 0.912] | 0.643 [0.534, 0.759] |
 | ResNet-18, brain region only (scalp/skull and background zeroed) | 0.877 ± 0.011 | 0.673 ± 0.012 |
 | ResNet-18, scalp/skull ring only | 0.720 ± 0.009 | 0.497 ± 0.009 |
 
-* **No border or position shortcut.** Borders and head geometry carry a little information that fades at age >= 60:
+* **No border or head-position shortcut.** Borders and head position/size carry a little information that fades at age >= 60:
   they track age, not dementia.
 * **The skull is not needed.** Zeroing everything but the brain leaves performance unchanged; the skull ring alone is
   at chance once age is matched. The posterior-skull highlight in the attribution maps is not a disease shortcut.

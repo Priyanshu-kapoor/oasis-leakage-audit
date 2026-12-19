@@ -12,8 +12,6 @@ Subject AUROC: mean over seeds (sd) [envelope of per-seed 95% subject-bootstrap 
 | subject_level | histogram | logreg | 3 | 0.880 (0.008) [0.832, 0.921] | 0.793 |
 | subject_level | mean | hgb | 3 | 0.761 (0.005) [0.699, 0.819] | 0.701 |
 | subject_level | mean | logreg | 3 | 0.688 (0.003) [0.625, 0.748] | 0.642 |
-| subject_level | slice | hgb | 3 | 0.498 (0.004) [0.423, 0.571] | 0.500 |
-| subject_level | slice | logreg | 3 | 0.500 (0.000) [0.500, 0.500] | 0.500 |
 | subject_level_age60 | border | hgb | 3 | 0.598 (0.021) [0.491, 0.708] | 0.557 |
 | subject_level_age60 | border | logreg | 3 | 0.561 (0.022) [0.449, 0.669] | 0.535 |
 | subject_level_age60 | geometry | hgb | 3 | 0.505 (0.055) [0.384, 0.658] | 0.496 |
@@ -22,5 +20,3 @@ Subject AUROC: mean over seeds (sd) [envelope of per-seed 95% subject-bootstrap 
 | subject_level_age60 | histogram | logreg | 3 | 0.690 (0.014) [0.593, 0.782] | 0.663 |
 | subject_level_age60 | mean | hgb | 3 | 0.549 (0.004) [0.455, 0.642] | 0.535 |
 | subject_level_age60 | mean | logreg | 3 | 0.556 (0.006) [0.457, 0.649] | 0.515 |
-| subject_level_age60 | slice | hgb | 3 | 0.503 (0.006) [0.417, 0.594] | 0.499 |
-| subject_level_age60 | slice | logreg | 3 | 0.500 (0.000) [0.500, 0.500] | 0.500 |

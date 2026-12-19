@@ -320,7 +320,6 @@ Subject AUROC, mean over seeds [envelope of per-seed 95% CIs], best of the two m
 
 | feature set | all subjects | age >= 60 |
 |---|---|---|
-| slice index only (control) | 0.500 | 0.503 |
 | 4 px image border (mostly background) | 0.656 [0.555, 0.745] (boosting) | 0.598 [0.491, 0.708] |
 | head geometry (area, centroid, box) | 0.633 [0.555, 0.713] (logistic) | 0.546 [0.439, 0.661] |
 | mean intensity (1 number) | 0.761 [0.699, 0.819] (boosting) | 0.556 [0.457, 0.649] |
@@ -348,7 +347,7 @@ one region only, subject split:
 | age >= 60: rim only (seed 0) | 0.506 [0.428, 0.582] | 0.488 [0.398, 0.580] |
 
 **Reading.**
-1. No strong non-anatomical shortcut. Slice index is useless (control works). Borders and head position/size carry a
+1. No strong non-anatomical shortcut. Borders and head position/size carry a
    little information on the full cohort (AUROC 0.63-0.66), most of which disappears at age >= 60 (0.55-0.60, CIs
    including 0.5): they track age (head size and position, scalp) more than dementia.
 2. Removing the scalp and skull changes nothing (inner-only 0.877 vs full 0.872), and the scalp/skull ring alone is
@@ -485,7 +484,7 @@ Subject confusion matrix (rows true ND / VeryMild / Mild / Moderate): [218 33 15
 Plain accuracy (0.691) looks respectable only because 77% of subjects are Non Demented; balanced accuracy is 0.44 and
 neither Moderate subject is recognised. Moderate has 2 subjects: no per-class claim is possible.
 
-**CNN regression of nWBV** (`scripts/regress_nwbv.py`; ResNet-18, MSE on the subject's nWBV, fixed 6 epochs, no
+**CNN regression of nWBV** (`scripts/regress_target.py`; ResNet-18, MSE on the subject's nWBV, fixed 6 epochs, no
 epoch selection, subject folds): predicted vs true nWBV per subject Pearson r = 0.94 (MAE 0.016; r = 0.82 within
 age >= 60). Used as a dementia score (lower volume = more likely demented), the predicted nWBV reaches AUROC 0.892
 (true nWBV 0.906), above the dementia classifier itself (0.872); at age >= 60, 0.668 (true 0.713; classifier 0.643).
@@ -494,3 +493,39 @@ age >= 60). Used as a dementia score (lower volume = more likely demented), the 
 classifies dementia as well as one trained on the dementia labels. Together with the incremental-value and correlation
 results: what the classifier learns is, as far as these tests can tell, brain volume. Seed 0 only at this point;
 more seeds queued.
+
+## 2026-12-19 - Test-retest reliability of the CNN score
+
+`scripts/reliability.py` -> `results/reliability.md`, from existing out-of-fold predictions (no training). Scan
+score = logit of the mean slice probability of one acquisition.
+
+| run | ICC(1,1) over scans | median diff, repeat scans same session | median diff, MR1 vs MR2 (19 subj.) | median diff, two random subjects | AUROC from one random scan | AUROC from all scans |
+|---|---|---|---|---|---|---|
+| ResNet-18 s0 / s1 / s2 | 0.979 / 0.981 / 0.985 | 0.18-0.20 | 0.69-0.85 | 3.9-4.2 | 0.864-0.874 | 0.865-0.875 |
+| ResNet-18, age >= 60 model s0 | 0.959 | 0.22 | - | 2.20 | 0.616 | 0.617 |
+| EfficientNet-B0 s0 | 0.975 | 0.23 | 1.02 | 3.39 | 0.849 | 0.850 |
+| attention-MIL s0 | 0.987 | 0.16 | 0.47 | 3.14 | 0.856 | 0.856 |
+
+**Reading.** The score is a highly stable property of the person (ICC about 0.98): repeat acquisitions in one session
+differ by about 5% of the between-person spread, and a second session days to weeks later by about 20%. Averaging the
+3-4 repeats gains nothing over one scan (AUROC difference <= 0.002). This is the same fact that drives the leakage
+from the model's side: a subject's scans are near-interchangeable, so seeing one in training is seeing them all. It
+also means the subject-level CIs are not limited by scan noise; they are limited by the number of subjects.
+
+## 2026-12-19 - Extra seeds for the shuffled-label, 4-class and nWBV-regression results
+
+| experiment | seed 0 | seed 1 | seed 2 |
+|---|---|---|---|
+| shuffled labels, random split: subject bal. acc | 1.000 | 1.000 | (not run) |
+| shuffled labels, subject split: subject bal. acc / AUROC | 0.505 / 0.515 | 0.521 / 0.587 | 0.542 / 0.569 |
+| 4-class, random split: slice accuracy | 0.999 | 0.999 | (not run) |
+| 4-class, subject split: slice accuracy / subject bal. acc | 0.691 / 0.442 | 0.708 / 0.469 | 0.719 / 0.389 |
+| nWBV regression: r with true nWBV | 0.943 | 0.944 | 0.943 |
+| nWBV regression as dementia score: AUROC all / age >= 60 | 0.892 / 0.668 | 0.891 / 0.669 | 0.889 / 0.660 |
+
+The shuffled-label subject split stays near chance across seeds (AUROC 0.52-0.59; the upper value shows how far chance
+wanders with 347 subjects). Added: nWBV regression trained only on subjects >= 60 (seed 0): r = 0.81 with true nWBV,
+and as a dementia score AUROC 0.703 (true nWBV 0.713) - higher than the dementia classifier trained on the same
+subjects (0.643 +/- 0.026). In the age-matched cohort, a network told to measure brain volume separates dementia
+better than a network told to detect dementia: with 166 subjects the direct label is a noisier training signal than
+the continuous volume target. Single seed for this last comparison.
