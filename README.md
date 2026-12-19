@@ -2,7 +2,7 @@
 
 How much does the way we split and score 2D MRI slices inflate reported accuracy, and what is left once age is
 taken into account? Measured on the Kaggle "OASIS Alzheimer's Detection" slices (preprocessed axial slices from
-OASIS-1). Write-up: [`report/writeup.md`](report/writeup.md). Research record: [`WORK_LOG.md`](WORK_LOG.md).
+OASIS-1). Write-up: [`report/writeup.md`](report/writeup.md). Everything in one document: [`report/PROJECT_DOCUMENT.md`](report/PROJECT_DOCUMENT.md). Research record: [`WORK_LOG.md`](WORK_LOG.md).
 
 ## Main results (binary CDR 0 vs >= 0.5, ResNet-18, 5-fold CV, 3 seeds, 95% CIs by bootstrap over subjects)
 
@@ -21,6 +21,9 @@ OASIS-1). Write-up: [`report/writeup.md`](report/writeup.md). Research record: [
   age >= 60; a 32-bin intensity histogram matches the CNN (AUROC 0.880), as does nWBV (0.904).
 * Beyond: stacking the CNN score onto age + nWBV adds nothing (AUROC gain -0.009 to +0.005, all CIs include 0);
   attention-MIL (0.856) and EfficientNet-B0 (0.865) tie with ResNet-18 (0.872).
+* Shuffled labels: random split still 1.000, subject split 0.51-0.54. Leakage dose: 1 / 3 / 10 / 61 leaked images per
+  test subject raise AUROC 0.872 -> 0.902 / 0.917 / 0.953 / 0.979. A CNN trained only to regress nWBV classifies as well
+  (AUROC 0.89). Brain-age gap: weak (+2 years at >= 60, adds nothing). Score ICC 0.98 across repeat scans.
 
 ## Dataset facts (measured by `scripts/audit_data.py`, full table in `results/data_audit.md`)
 86,437 images, 347 subjects, 1,417 scans, 61 slices per scan (indices 100-160), 496 x 248 px.
@@ -91,6 +94,21 @@ foreach ($s in 0,1,2) { .\.venv\Scripts\python.exe -m src.mil configs\mil_subjec
 .\.venv\Scripts\python.exe scripts\incremental_value.py --runs results/resnet18_subject_level_binary_s0 results/resnet18_subject_level_binary_s1 results/resnet18_subject_level_binary_s2 --min-age 60 --tag fullmodel_on_age60
 .\.venv\Scripts\python.exe scripts\incremental_value.py --runs results/resnet18_subject_level_age60_binary_s0 results/resnet18_subject_level_age60_binary_s1 results/resnet18_subject_level_age60_binary_s2 --tag age60_models
 .\.venv\Scripts\python.exe scripts\incremental_value.py --runs results/effb0_subject_level_binary_s0 results/effb0_subject_level_binary_s1 results/effb0_subject_level_binary_s2 --tag effb0_full_cohort --n-perm 500
+```
+
+Follow-ups (what the CNN learned, leakage dose, brain age, learning curve, summary figure):
+
+```powershell
+.\.venv\Scripts\python.exe scripts\sweep.py --glob "configs/shuffled_*.yaml"
+.\.venv\Scripts\python.exe scripts\sweep.py --glob "configs/resnet18_*_4class_*.yaml"
+.\.venv\Scripts\python.exe scripts\sweep.py --glob "configs/leak*.yaml"
+.\.venv\Scripts\python.exe scripts\sweep.py --glob "configs/lc*.yaml"
+foreach ($s in 0,1,2) { .\.venv\Scripts\python.exe scripts\regress_target.py --seed $s --epochs 6; .\.venv\Scripts\python.exe scripts\regress_target.py --target age --healthy-only --seed $s --epochs 8 }
+.\.venv\Scripts\python.exe scripts\regress_target.py --split subject_level_age60 --seed 0 --epochs 6
+.\.venv\Scripts\python.exe scripts\brainage_summary.py --seeds 0 1 2
+.\.venv\Scripts\python.exe scripts\score_correlates.py --runs results/resnet18_subject_level_binary_s0 results/resnet18_subject_level_binary_s1 results/resnet18_subject_level_binary_s2 results/resnet18_subject_level_age60_binary_s0
+.\.venv\Scripts\python.exe scripts\reliability.py --runs results/resnet18_subject_level_binary_s0 results/resnet18_subject_level_binary_s1 results/resnet18_subject_level_binary_s2 results/resnet18_subject_level_age60_binary_s0 results/effb0_subject_level_binary_s0 results/mil_subject_level_binary_s0
+.\.venv\Scripts\python.exe scripts\summary_figure.py
 ```
 
 Smoke test (about 1 minute): `.\.venv\Scripts\python.exe scripts\sweep.py configs\smoke_random_image.yaml configs\smoke_subject_level.yaml`

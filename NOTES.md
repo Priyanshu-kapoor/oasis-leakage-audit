@@ -1,5 +1,9 @@
 # NOTES (dated lab notebook)
 
+## 2026-12-19 22:30 IST - ALL EXPERIMENTS FINISHED (final)
+Last runs (dose-response seeds 1-2 for 3 and 61 images) done. Write-up rewritten with all results and Figure 1
+(`results/summary_figure.png`); full project document `report/PROJECT_DOCUMENT.md` (appendices added at the end).
+
 ## 2026-12-19 03:30 IST - ALL PLANNED EXPERIMENTS FINISHED
 MIL 6/6 and EfficientNet-B0 3/3 done and written up (WORK_LOG, write-up, README). Nothing queued. Remaining work is the
 report (Priyanshu, evening of 19 Dec): rewrite in own voice, check references.

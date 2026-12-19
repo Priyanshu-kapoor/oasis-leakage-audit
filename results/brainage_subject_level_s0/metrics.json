@@ -1,0 +1,21 @@
+{
+  "n_subjects": 347,
+  "mae_healthy": 6.677520567710433,
+  "pearson_r_healthy": 0.9344608889314905,
+  "mean_gap_cdr0": -0.33769799879584844,
+  "mean_gap_cdr05plus": -4.087453873193439,
+  "mean_gap_cdr0_age60": -5.779365205827305,
+  "mean_gap_cdr05plus_age60": -4.087453873193439,
+  "auroc_gap_vs_label": 0.373015873015873,
+  "auroc_gap_vs_label_age60": 0.5609295570079883,
+  "args": {
+    "split": "subject_level",
+    "seed": "0",
+    "epochs": "8",
+    "batch": "128",
+    "lr": "0.0003",
+    "cache": "data\\cache",
+    "target": "age",
+    "healthy_only": "True"
+  }
+}

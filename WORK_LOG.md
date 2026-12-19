@@ -529,3 +529,79 @@ and as a dementia score AUROC 0.703 (true nWBV 0.713) - higher than the dementia
 subjects (0.643 +/- 0.026). In the age-matched cohort, a network told to measure brain volume separates dementia
 better than a network told to detect dementia: with 166 subjects the direct label is a noisier training signal than
 the continuous volume target. Single seed for this last comparison.
+
+## 2026-12-19 - Leakage dose-response (seed 0; more seeds queued)
+
+`leak_slices_per_test_subject: k` in `src/train.py`: k random images of every test subject are moved into training,
+the rest of that subject is scored. Subject split otherwise unchanged (configs `configs/leak{k}_*`).
+
+| leaked images per test subject (of ~244) | slice bal. acc | subject bal. acc [95% CI] | subject AUROC |
+|---|---|---|---|
+| 0 (subject split) | 0.745 | 0.777 [0.709, 0.835] (3 seeds) | 0.872 |
+| 1 | 0.767 | 0.803 [0.750, 0.855] | 0.912 |
+| 3 | 0.791 | 0.836 [0.789, 0.880] | 0.910 |
+| 10 | 0.871 | 0.912 [0.882, 0.941] | 0.960 |
+| 61 (about one scan's worth) | 0.894 | 0.930 [0.901, 0.958] | 0.975 |
+| all other scans (scan-level split) | 0.984 | 0.994 | 1.000 |
+
+**Reading.** Leakage acts like a dose: a single leaked slice per person already lifts AUROC by +0.04, ten slices
+by +0.09. The curve has not reached the scan-level split even at 61 random slices, because 61 random slices drawn
+from 3-4 scans cover each slice position only partly; the scan-level split leaks every position from near-identical
+repeat scans. So it is not just "the same person" but "the same person at the same position" that gives the last step
+to 1.0 - consistent with the nearest-neighbour distances (same slice of a repeat scan is the closest image).
+
+## 2026-12-19 - Brain age from healthy brains
+
+`scripts/regress_target.py --target age --healthy-only` (ResNet-18 regresses age, trained on CDR 0 subjects of the
+training folds only, 8 epochs) and `scripts/brainage_summary.py` -> `results/brainage_summary.md`. The gap
+(predicted - true age) is bias-corrected with a line fitted on healthy subjects of the other folds (standard
+correction for regression to the mean; without it every old person looks "younger" and the raw gap AUROC is 0.37).
+
+| seed | MAE healthy | r healthy | corrected gap >= 60: CDR 0 / CDR >= 0.5 | difference [95% CI] | AUROC gap | AUROC age | age+gap | age+nWBV | age+nWBV+gap |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 6.7 y | 0.934 | +0.6 / +2.3 | +1.8 [-0.5, +4.2] | 0.564 | 0.465 | 0.532 | 0.737 | 0.732 |
+| 1 | 7.1 y | 0.924 | +0.4 / +2.9 | +2.5 [+0.2, +4.9] | 0.577 | 0.398 | 0.535 | 0.736 | 0.731 |
+| 2 | 6.5 y | 0.937 | +0.5 / +2.0 | +1.5 [-0.7, +3.8] | 0.551 | 0.464 | 0.532 | 0.742 | 0.739 |
+
+**Reading.** The slices predict age well (r 0.93, MAE about 7 years across 18-96). Among subjects >= 60, demented
+brains look about 2 years older than healthy brains of the same age, but the CI includes 0 in 2 of 3 seeds, the gap
+alone barely separates the classes (AUROC 0.55-0.58), and it adds nothing to age + nWBV. A model of healthy ageing
+explains little of dementia here, whereas brain volume does: what separates the groups at >= 60 is atrophy beyond
+age, not "looking older" to a network trained on healthy ageing. Negative result; honest caveat: only 266 healthy
+training subjects, half of them under 30, so the model knows old healthy brains less well.
+
+## 2026-12-19 - Learning curve (how many subjects does the CNN need?)
+
+`train_subject_frac` in `src/train.py`: a class-stratified fraction of the training subjects of each fold is kept,
+the test folds are unchanged (configs `configs/lc{25,50}_*`). About 278 training subjects per fold at 100%.
+
+| training subjects | subject bal. acc | subject AUROC |
+|---|---|---|
+| 25% (~70) | 0.744 +/- 0.048 | 0.819 +/- 0.030 |
+| 50% (~139) | 0.740 +/- 0.034 | 0.828 +/- 0.041 |
+| 100% (~278) | 0.777 +/- 0.010 | 0.872 +/- 0.006 |
+
+(3 seeds each.) **Reading.** Performance still rises from 50% to 100% (+0.04 AUROC) and the seed spread shrinks, so
+the CNN is data-limited; 70 subjects already give 0.82. With 4x more subjects the CNN might reach the 0.90 that one
+volume number gives, but nothing here suggests it would go beyond it. Caveat: three points, overlapping error bars
+at 25-50%.
+
+Dose-response with 3 seeds where available: 1 leaked image 0.902 +/- 0.013 AUROC, 10 leaked images 0.953 +/- 0.021
+(subject split 0.872 +/- 0.006).
+
+## 2026-12-19 (night) - Leakage dose-response, all 3 seeds; summary figure
+
+`scripts/summary_figure.py` -> `results/leakage_dose.md`, `results/summary_figure.png`.
+
+| leaked images per test subject | subject bal. acc | subject AUROC |
+|---|---|---|
+| 0 (subject split) | 0.777 +/- 0.010 | 0.872 +/- 0.006 |
+| 1 | 0.802 +/- 0.021 | 0.902 +/- 0.013 |
+| 3 | 0.851 +/- 0.019 | 0.917 +/- 0.015 |
+| 10 | 0.899 +/- 0.040 | 0.953 +/- 0.021 |
+| 61 | 0.927 +/- 0.003 | 0.979 +/- 0.004 |
+| scan-level split | 0.994 | 1.000 |
+| random-image split | 1.000 | 1.000 |
+
+The seed-0 picture holds: monotone rise, one leaked image per person already +0.03 AUROC, and 61 random images still
+short of the scan-level split. All experiments are finished; from here only the write-up and the project document.
