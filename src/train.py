@@ -48,7 +48,7 @@ def load_config(path: Path) -> dict:
         "folds_to_run": None, "epochs": 10, "batch_size": 128, "lr": 3e-4, "weight_decay": 1e-4,
         "arch": "resnet18", "pretrained": True, "class_weight": "balanced", "augment": True,
         "select_epoch": True, "n_boot": 1000, "cache_dir": "data/cache", "results_dir": "results",
-        "subset_subjects": None, "subset_slices_per_subject": None, "amp": True, "save_checkpoints": False,
+        "subset_subjects": None, "subset_slices_per_subject": None, "amp": True, "save_checkpoints": False, "shuffle_subject_labels": False,
         "input_mask": "none",
     }
     user = yaml.safe_load(Path(path).read_text()) or {}
@@ -245,6 +245,13 @@ def run(cfg: dict) -> dict:
     folds = make_folds(meta, cfg["split"], cfg["task"], cfg["n_folds"], cfg["seed"])
     folds = folds.merge(meta, on=["image_id", "subject_id"], how="left", validate="one_to_one")
     folds = folds.drop(columns=[c for c in folds.columns if c.endswith("_y")])
+    if cfg["shuffle_subject_labels"]:
+        # Memorisation control: each subject gets the label of another subject (a permutation over subjects, so class
+        # counts are kept and all images of a subject share one, now meaningless, label). Folds stay as built.
+        subj = folds.groupby("subject_id")["label"].first()
+        perm = np.random.default_rng(cfg["seed"] + 999).permutation(subj.to_numpy())
+        folds["label"] = folds["subject_id"].map(dict(zip(subj.index, perm)))
+        print(f"  shuffle_subject_labels: {int((perm != subj.to_numpy()).sum())} of {len(subj)} subjects changed label")
     folds[["image_id", "subject_id", "group", "label", "fold"]].to_csv(out / "folds.csv", index=False)
     class_names = task_class_names(cfg["task"])
     n_classes = len(class_names)

@@ -435,3 +435,62 @@ the age >= 60 attention profile is noisy (seed sd up to 0.1).
 (`results/incremental_value/effb0_full_cohort.md`). The honest-split number and the "global atrophy" conclusion are
 not ResNet-specific. Not run for EfficientNet: the random/scan splits (the leakage mechanism is shown model-free by
 k-NN) and the age >= 60 cohort (time).
+
+## 2026-12-19 - What the CNN's "dementia score" tracks
+
+`scripts/score_correlates.py` -> `results/score_correlates.md`. Spearman rho between the out-of-fold subject score
+(logit of mean slice probability) and table variables; ResNet-18, subject split, 3 seeds (range shown).
+
+| group | n | rho with nWBV | rho with age | rho with MMSE |
+|---|---|---|---|---|
+| all subjects | 347 | -0.79 to -0.83 | +0.73 to +0.79 | -0.39 to -0.48 (n=200 with MMSE) |
+| CDR 0 only (healthy) | 266 | -0.68 to -0.74 | +0.63 to +0.74 | -0.17 to -0.40 (n=119) |
+| CDR >= 0.5 only | 81 | -0.31 to -0.54 | +0.06 to +0.27 | -0.13 to -0.19 |
+| CDR 0 and age >= 60 | 85 | -0.46 to -0.61 | +0.30 to +0.46 | -0.10 to -0.43 |
+| age >= 60 model, its own cohort | 166 | -0.44 | +0.11 | -0.19 |
+
+Partial rank correlation of score with label after removing age and nWBV: +0.13 to +0.16 (full cohort), +0.00
+(age >= 60 model).
+
+**Reading.** Among healthy subjects alone, where there is no disease to detect, the "dementia" score is strongly
+correlated with brain volume (rho about -0.7) and age (+0.7): the score rises with atrophy whether or not the person is
+demented. The model trained only on subjects >= 60 still correlates with nWBV (-0.44) but hardly with age (+0.11), so
+age-matching removes the age shortcut but leaves the atrophy signal. A small residual association with the label
+beyond age and nWBV remains in the full-cohort models (partial rho about 0.15) but does not translate into a
+measurable AUROC gain (incremental-value test). MMSE is missing for most young subjects, so MMSE correlations are on
+n = 200 and partly reflect the label. Single-number correlations; descriptive.
+
+## 2026-12-19 - Shuffled-label control, Kaggle-style 4-class, nWBV regression (seed 0)
+
+**Shuffled-label control** (`shuffle_subject_labels: true`; each subject gets another subject's label, so the labels
+mean nothing but each subject still has one consistent label):
+
+| split | slice bal. acc | subject bal. acc | subject AUROC |
+|---|---|---|---|
+| random image, shuffled labels | 1.000 | 1.000 [1.000, 1.000] | 1.000 |
+| subject level, shuffled labels | 0.513 | 0.505 [0.461, 0.549] | 0.515 |
+
+On the random split the network scores perfectly on labels that carry no information about dementia. The random-split
+1.000 therefore cannot be evidence of disease detection: it is what the model reaches by recognising the person. The
+subject split correctly returns chance. This is the cleanest single demonstration of the leakage.
+
+**Kaggle-style 4-class task** (the form usually reported for this dataset):
+
+| split | slice accuracy | slice bal. acc | subject bal. acc | subject macro AUROC |
+|---|---|---|---|---|
+| random image | 0.999 | 1.000 | 1.000 | 1.000 |
+| subject level | 0.691 | 0.400 | 0.442 [0.381, 0.634] | 0.736 |
+
+Subject confusion matrix (rows true ND / VeryMild / Mild / Moderate): [218 33 15 0] [18 33 7 0] [6 7 8 0] [0 1 1 0].
+Plain accuracy (0.691) looks respectable only because 77% of subjects are Non Demented; balanced accuracy is 0.44 and
+neither Moderate subject is recognised. Moderate has 2 subjects: no per-class claim is possible.
+
+**CNN regression of nWBV** (`scripts/regress_nwbv.py`; ResNet-18, MSE on the subject's nWBV, fixed 6 epochs, no
+epoch selection, subject folds): predicted vs true nWBV per subject Pearson r = 0.94 (MAE 0.016; r = 0.82 within
+age >= 60). Used as a dementia score (lower volume = more likely demented), the predicted nWBV reaches AUROC 0.892
+(true nWBV 0.906), above the dementia classifier itself (0.872); at age >= 60, 0.668 (true 0.713; classifier 0.643).
+
+**Reading.** The 2D slices encode global brain volume very accurately, and a network trained only to measure volume
+classifies dementia as well as one trained on the dementia labels. Together with the incremental-value and correlation
+results: what the classifier learns is, as far as these tests can tell, brain volume. Seed 0 only at this point;
+more seeds queued.

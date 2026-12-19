@@ -57,6 +57,12 @@ ResNet-18, mean ± sd over 3 seeds [envelope of per-seed subject-bootstrap 95% C
   balanced accuracy by +0.22 over the honest subject split. The pixel k-NN shows the mechanism without any deep
   learning: 1.000 on the random split, 0.994 on the scan-level split, 0.558 [0.516, 0.601] on the subject split,
   and its nearest training image is the same person for 100%, 98.8% and 0% of test slices.
+* **The random split scores perfectly on meaningless labels.** With labels shuffled across subjects (each person keeps
+  one random label), ResNet-18 still reaches 1.000 on the random split and 0.505 on the subject split. A perfect score
+  on a random split is therefore no evidence of disease detection.
+* **The headline 4-class number.** In the 4-class form usually reported for this dataset, the random split gives
+  0.999 slice accuracy; the subject split gives 0.691 accuracy but 0.44 balanced accuracy, and neither Moderate subject
+  is recognised (there are only two).
 * **Holding out scans is not enough.** The scan-level split removes almost none of the inflation because repeat
   acquisitions are near-duplicates: the same slice of another `mpr` is as close in pixel space as the adjacent slice
   of the same scan (median distance 1.06 vs 1.30, other people 6.79; none are byte copies).
@@ -115,6 +121,15 @@ CNN is, in effect, a global-atrophy estimator.
 
 **Not architecture-specific.** EfficientNet-B0 on the same folds reaches subject AUROC 0.865 ± 0.013 (balanced
 accuracy 0.767 ± 0.030) and likewise adds nothing over age + nWBV (gain -0.001 to +0.002).
+
+**What the score tracks.** Among healthy (CDR 0) subjects alone, where there is nothing to detect, the CNN's
+dementia score correlates with brain volume (Spearman rho -0.68 to -0.74) and age (+0.63 to +0.74): it is an atrophy
+score that also fires in healthy ageing. The age >= 60 model keeps the atrophy correlation (-0.44) but loses most of the
+age one (+0.11).
+
+**A volume-measuring network classifies as well.** A ResNet-18 trained only to regress nWBV from the slices predicts
+it with r = 0.94 across subjects; used as a dementia score, its prediction reaches AUROC 0.892 (age >= 60: 0.668),
+matching or exceeding the dementia classifier (0.872; 0.643).
 
 ## 4. What I do not trust, and what would change my mind
 

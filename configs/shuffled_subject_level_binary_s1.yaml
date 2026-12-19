@@ -1,0 +1,11 @@
+# Memorisation control: labels permuted across subjects (meaningless), otherwise as resnet18_subject_level_binary_s0.
+run_name: shuffled_subject_level_binary_s1
+split: subject_level
+task: binary
+image_size: 128
+n_folds: 5
+seed: 1
+epochs: 8
+batch_size: 128
+lr: 0.0003
+shuffle_subject_labels: true

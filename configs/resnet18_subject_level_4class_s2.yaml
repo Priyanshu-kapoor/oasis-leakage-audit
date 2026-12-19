@@ -1,0 +1,10 @@
+# Kaggle-style 4-class task (as commonly reported), otherwise as resnet18_subject_level_binary_s0.
+run_name: resnet18_subject_level_4class_s2
+split: subject_level
+task: 4class
+image_size: 128
+n_folds: 5
+seed: 2
+epochs: 8
+batch_size: 128
+lr: 0.0003
